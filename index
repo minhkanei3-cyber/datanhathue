@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0">
+    <title>DỮ LIỆU NHÀ THUÊ - MÈO NGAO LAND</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body { 
+            background: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            color: #1e293b;
+        }
+
+        .card { 
+            border-radius: 24px; 
+            background: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            margin-bottom: 20px;
+            padding: 16px;
+            transition: transform 0.2s;
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .bg-brand { background-color: #6366f1; }
+        
+        .image-scroll-wrapper {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+        .image-scroll-wrapper::-webkit-scrollbar { display: none; }
+
+        .thumb-container {
+            flex: 0 0 180px;
+            height: 135px;
+            scroll-snap-align: start;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #f1f5f9;
+            position: relative;
+        }
+
+        .thumb { 
+            width: 100%; height: 100%; 
+            background-size: cover; 
+            background-position: center;
+        }
+
+        .btn-action {
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 10px;
+            background: #f1f5f9;
+            color: #475569;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-phone {
+            background: #10b981;
+            color: white;
+            border-radius: 16px;
+            padding: 14px;
+            width: 100%;
+            font-weight: 800;
+            font-size: 14px;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+            min-height: 56px;
+        }
+
+        .copy-toast { 
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); 
+            background: #1e293b; color: white; padding: 12px 24px; border-radius: 50px; 
+            display: none; z-index: 200; font-size: 13px; font-weight: 600;
+        }
+
+        #imgModal { 
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            display: none; align-items: center; justify-content: center; z-index: 100; 
+        }
+
+        .badge-type {
+            background: #fffbeb;
+            color: #92400e;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            border: 1px solid #fde68a;
+        }
+
+        .price-tag {
+            background: #eef2ff;
+            color: #4338ca;
+            padding: 4px 12px;
+            border-radius: 10px;
+            font-weight: 800;
+        }
+        
+        .status-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+        .status-available { background: #dcfce7; color: #166534; }
+        .status-rented { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+<header class="bg-brand text-white sticky top-0 z-40 shadow-lg">
+    <div class="max-w-xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div>
+            <h1 class="font-extrabold text-xl tracking-tight uppercase italic">MÈO NGAO LAND 🐈</h1>
+            <p class="text-[9px] font-bold opacity-80 tracking-[0.2em] uppercase">Sản phẩm cho thuê</p>
+        </div>
+        <div id="count" class="bg-white/20 px-3 py-1 rounded-full text-xs font-black border border-white/20">...</div>
+    </div>
+</header>
+
+<main class="max-w-xl mx-auto p-4 space-y-4">
+    <div class="relative flex items-center gap-2">
+        <div class="relative flex-1">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </span>
+            <input id="search" type="text" placeholder="Tìm địa chỉ, SĐT, khu vực..." 
+                   class="w-full pl-11 pr-4 py-4 rounded-2xl bg-white border-none shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-sm">
+        </div>
+    </div>
+
+    <div id="loading" class="text-center py-24">
+        <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang cập nhật dữ liệu...</p>
+    </div>
+
+    <div id="list" class="pb-24"></div>
+</main>
+
+<div id="imgModal" onclick="this.style.display='none'">
+    <img id="modalImg" class="max-w-[95%] max-h-[90vh] rounded-xl object-contain" src="" alt="">
+</div>
+
+<div id="toast" class="copy-toast"></div>
+
+<script>
+const SHEET_ID = "1lTxSf4xenOMqs_FUBBDv2VR0NbGlnF9htfAgimodXhE";
+const GID = "0";
+
+const $ = id => document.getElementById(id);
+let ALL_DATA = [];
+
+async function loadData() {
+    try {
+        const URL_SHEET = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json`;
+        const res = await fetch(URL_SHEET);
+        const text = await res.text();
+        const json = JSON.parse(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1));
+        const rows = json.table.rows;
+
+        ALL_DATA = rows.slice(1).filter(r => r.c && r.c[5] && r.c[5].v).map(r => {
+            const c = r.c;
+            
+            let imgIds = [];
+            const rawImgVal = c[10]?.v || "";
+            if (rawImgVal) {
+                const matches = String(rawImgVal).match(/[a-zA-Z0-9_-]{25,}/g);
+                if (matches) imgIds = [...new Set(matches)];
+            }
+
+            return {
+                price: String(c[1]?.v || "N/A").trim(),
+                type: String(c[3]?.v || "").trim(),
+                commission: String(c[4]?.v || "").trim(),
+                info: String(c[5]?.v || "").trim(),
+                ownerInfo: String(c[6]?.v || "").trim(),
+                status: String(c[9]?.v || "").trim(),
+                images: imgIds
+            };
+        });
+
+        $("loading").style.display = "none";
+        render(ALL_DATA);
+    } catch (err) { 
+        console.error(err);
+        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi đồng bộ dữ liệu.</p>`;
+    }
+}
+
+function render(arr) {
+    const box = $("list");
+    $("count").innerText = `${arr.length} sản phẩm`;
+    box.innerHTML = "";
+    
+    arr.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "card";
+        
+        // Trích xuất SĐT chính xác để gọi điện
+        const phoneMatch = item.ownerInfo.match(/(\d{3,4}[\.\s]?\d{2,3}[\.\s]?\d{2,4})/);
+        const phoneDigits = phoneMatch ? phoneMatch[0].replace(/[\s\.]/g, '') : "";
+
+        const infoLines = item.info.split('\n');
+        const title = infoLines[0] || "Thông tin nhà thuê";
+        const details = infoLines.slice(1).join('<br>');
+
+        const statusClass = item.status.toLowerCase().includes("chưa") ? "status-available" : "status-rented";
+
+        let imgHtml = "";
+        if(item.images.length > 0) {
+            imgHtml = `
+                <div class="image-scroll-wrapper mb-4">
+                    ${item.images.map(id => `
+                        <div class="thumb-container">
+                            <div class="thumb" style="background-image: url('https://lh3.googleusercontent.com/d/${id}=w400')" 
+                                 onclick="openImg('https://lh3.googleusercontent.com/d/${id}=w1600')">
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `;
+        } else {
+            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Không có ảnh</div>`;
+        }
+
+        div.innerHTML = `
+            <div class="flex justify-between items-center mb-3">
+                <span class="status-badge ${statusClass}">${item.status || 'N/A'}</span>
+                ${item.type ? `<span class="badge-type">${item.type}</span>` : ''}
+            </div>
+
+            ${imgHtml}
+
+            <div class="space-y-3">
+                <div class="flex justify-between items-start gap-2">
+                    <h3 class="font-extrabold text-sm text-slate-900 leading-tight flex-1 uppercase">${title}</h3>
+                    <div class="price-tag text-xs whitespace-nowrap">${item.price}</div>
+                </div>
+                
+                <p class="text-[11px] text-slate-500 leading-relaxed font-medium bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    ${details}
+                </p>
+
+                <div class="bg-amber-50 p-2 rounded-lg border border-amber-100">
+                    <p class="text-[8px] uppercase font-black text-amber-500 opacity-70 text-center">Hoa hồng</p>
+                    <p class="text-[11px] font-bold text-amber-800 text-center">${item.commission || 'N/A'}</p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button class="btn-action" onclick="copyText('${item.info}')">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+                        COPY TIN
+                    </button>
+                    <button class="btn-action" onclick="copyImgs('${item.images.join(',')}')">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        COPY ẢNH
+                    </button>
+                </div>
+
+                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyText(\'' + item.ownerInfo + '\')' : 'showToast(\'Đang kết nối chủ nhà...\')'}">
+                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider">Nhấn để gọi chủ nhà</span>
+                    <span class="font-black">${item.ownerInfo || 'Liên hệ ngay'}</span>
+                </a>
+            </div>
+        `;
+        box.appendChild(div);
+    });
+}
+
+function openImg(src) { 
+    if(!src) return;
+    $("modalImg").src = src; 
+    $("imgModal").style.display = "flex"; 
+}
+
+function showToast(msg) {
+    const t = $("toast"); t.innerText = msg; t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 2000);
+}
+
+function copyText(txt) {
+    const el = document.createElement('textarea'); el.value = txt; document.body.appendChild(el);
+    el.select(); document.execCommand('copy'); document.body.removeChild(el);
+    showToast("✅ Đã copy thông tin!");
+}
+
+function copyImgs(ids) {
+    if(!ids) return showToast("Không có ảnh");
+    const links = ids.split(',').map(id => `https://lh3.googleusercontent.com/d/${id}=w1600`).join('\n');
+    const el = document.createElement('textarea'); el.value = links; document.body.appendChild(el);
+    el.select(); document.execCommand('copy'); document.body.removeChild(el);
+    showToast("✅ Đã copy link ảnh!");
+}
+
+$("search").oninput = () => {
+    const kw = $("search").value.toLowerCase();
+    const filtered = ALL_DATA.filter(i => 
+        `${i.info} ${i.ownerInfo} ${i.price}`.toLowerCase().includes(kw)
+    );
+    render(filtered);
+};
+
+window.onload = loadData;
+</script>
+</body>
+</html>
