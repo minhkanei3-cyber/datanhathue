@@ -66,6 +66,7 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
+            text-decoration: none;
         }
 
         .btn-phone {
@@ -84,6 +85,7 @@
             text-align: center;
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
             min-height: 56px;
+            text-decoration: none;
         }
 
         .copy-toast { 
@@ -124,6 +126,15 @@
         }
         .status-available { background: #dcfce7; color: #166534; }
         .status-rented { background: #fee2e2; color: #991b1b; }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            flex: 1;
+            border: 1px solid #e2e8f0;
+        }
     </style>
 </head>
 <body>
@@ -132,26 +143,43 @@
     <div class="max-w-xl mx-auto px-6 py-4 flex justify-between items-center">
         <div>
             <h1 class="font-extrabold text-xl tracking-tight uppercase italic">MÈO NGAO LAND 🐈</h1>
-            <p class="text-[9px] font-bold opacity-80 tracking-[0.2em] uppercase">Sản phẩm cho thuê</p>
+            <p class="text-[9px] font-bold opacity-80 tracking-[0.2em] uppercase">Hệ thống quản lý kho hàng</p>
         </div>
-        <div id="count" class="bg-white/20 px-3 py-1 rounded-full text-xs font-black border border-white/20">...</div>
+        <div id="count-top" class="bg-white/20 px-3 py-1 rounded-full text-xs font-black border border-white/20">...</div>
     </div>
 </header>
 
 <main class="max-w-xl mx-auto p-4 space-y-4">
+    <!-- Thống kê nhanh -->
+    <div class="flex gap-3 mb-2">
+        <div class="stat-card">
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Tổng kho</p>
+            <p id="stat-total" class="text-lg font-black text-indigo-600">0</p>
+        </div>
+        <div class="stat-card">
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Còn trống</p>
+            <p id="stat-available" class="text-lg font-black text-emerald-600">0</p>
+        </div>
+        <div class="stat-card">
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Đã thuê</p>
+            <p id="stat-rented" class="text-lg font-black text-rose-600">0</p>
+        </div>
+    </div>
+
+    <!-- Tìm kiếm -->
     <div class="relative flex items-center gap-2">
         <div class="relative flex-1">
             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             </span>
-            <input id="search" type="text" placeholder="Tìm địa chỉ, SĐT, khu vực..." 
+            <input id="search" type="text" placeholder="Nhập từ khóa và nhấn Enter..." 
                    class="w-full pl-11 pr-4 py-4 rounded-2xl bg-white border-none shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-sm">
         </div>
     </div>
 
-    <div id="loading" class="text-center py-24">
+    <div id="loading" class="text-center py-20">
         <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang cập nhật dữ liệu...</p>
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang bóc tách dữ liệu...</p>
     </div>
 
     <div id="list" class="pb-24"></div>
@@ -182,7 +210,7 @@ async function loadData() {
             const c = r.c;
             
             let imgIds = [];
-            const rawImgVal = c[10]?.v || "";
+            const rawImgVal = c[10]?.v || ""; 
             if (rawImgVal) {
                 const matches = String(rawImgVal).match(/[a-zA-Z0-9_-]{25,}/g);
                 if (matches) imgIds = [...new Set(matches)];
@@ -195,36 +223,53 @@ async function loadData() {
                 info: String(c[5]?.v || "").trim(),
                 ownerInfo: String(c[6]?.v || "").trim(),
                 status: String(c[9]?.v || "").trim(),
+                imageRaw: rawImgVal, 
                 images: imgIds
             };
         });
 
         $("loading").style.display = "none";
+        updateStats(ALL_DATA);
         render(ALL_DATA);
     } catch (err) { 
         console.error(err);
-        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi đồng bộ dữ liệu.</p>`;
+        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối bảng tính.</p>`;
     }
+}
+
+function updateStats(data) {
+    const total = data.length;
+    const available = data.filter(i => i.status.toLowerCase().includes("chưa") || i.status.toLowerCase().includes("trống")).length;
+    const rented = total - available;
+
+    $("count-top").innerText = `${total} SP`;
+    $("stat-total").innerText = total;
+    $("stat-available").innerText = available;
+    $("stat-rented").innerText = rented;
 }
 
 function render(arr) {
     const box = $("list");
-    $("count").innerText = `${arr.length} sản phẩm`;
     box.innerHTML = "";
     
+    if (arr.length === 0) {
+        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không tìm thấy sản phẩm nào</div>`;
+        return;
+    }
+
     arr.forEach(item => {
         const div = document.createElement("div");
         div.className = "card";
         
-        // Trích xuất SĐT chính xác để gọi điện
         const phoneMatch = item.ownerInfo.match(/(\d{3,4}[\.\s]?\d{2,3}[\.\s]?\d{2,4})/);
         const phoneDigits = phoneMatch ? phoneMatch[0].replace(/[\s\.]/g, '') : "";
 
         const infoLines = item.info.split('\n');
-        const title = infoLines[0] || "Thông tin nhà thuê";
+        const title = infoLines[0] || "Thông tin sản phẩm";
         const details = infoLines.slice(1).join('<br>');
 
-        const statusClass = item.status.toLowerCase().includes("chưa") ? "status-available" : "status-rented";
+        const isAvailable = item.status.toLowerCase().includes("chưa") || item.status.toLowerCase().includes("trống");
+        const statusClass = isAvailable ? "status-available" : "status-rented";
 
         let imgHtml = "";
         if(item.images.length > 0) {
@@ -242,6 +287,10 @@ function render(arr) {
         } else {
             imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Không có ảnh</div>`;
         }
+
+        // Kiểm tra nội dung cột ảnh để tạo link Drive
+        const driveLink = item.imageRaw.includes('http') ? item.imageRaw : 
+                         (item.images.length > 0 ? `https://drive.google.com/drive/folders/${item.imageRaw}` : "#");
 
         div.innerHTML = `
             <div class="flex justify-between items-center mb-3">
@@ -267,19 +316,19 @@ function render(arr) {
                 </div>
 
                 <div class="flex gap-2">
-                    <button class="btn-action" onclick="copyText('${item.info}')">
+                    <button class="btn-action" onclick="copyText('${item.info.replace(/'/g, "\\'")}')">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                         COPY TIN
                     </button>
-                    <button class="btn-action" onclick="copyImgs('${item.images.join(',')}')">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                        COPY ẢNH
-                    </button>
+                    <a href="${driveLink}" target="_blank" class="btn-action">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        LINK ẢNH
+                    </a>
                 </div>
 
-                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyText(\'' + item.ownerInfo + '\')' : 'showToast(\'Đang kết nối chủ nhà...\')'}">
+                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyText(\'' + item.ownerInfo.replace(/'/g, "\\'") + '\')' : 'showToast(\'Đang kết nối chủ nhà...\')'}">
                     <span class="text-[9px] uppercase opacity-80 font-black tracking-wider">Nhấn để gọi chủ nhà</span>
-                    <span class="font-black">${item.ownerInfo || 'Liên hệ ngay'}</span>
+                    <span class="font-black truncate w-full px-2">${item.ownerInfo || 'Liên hệ ngay'}</span>
                 </a>
             </div>
         `;
@@ -299,25 +348,24 @@ function showToast(msg) {
 }
 
 function copyText(txt) {
+    if(!txt) return showToast("Không có nội dung");
     const el = document.createElement('textarea'); el.value = txt; document.body.appendChild(el);
     el.select(); document.execCommand('copy'); document.body.removeChild(el);
-    showToast("✅ Đã copy thông tin!");
+    showToast("✅ Đã copy vào bộ nhớ!");
 }
 
-function copyImgs(ids) {
-    if(!ids) return showToast("Không có ảnh");
-    const links = ids.split(',').map(id => `https://lh3.googleusercontent.com/d/${id}=w1600`).join('\n');
-    const el = document.createElement('textarea'); el.value = links; document.body.appendChild(el);
-    el.select(); document.execCommand('copy'); document.body.removeChild(el);
-    showToast("✅ Đã copy link ảnh!");
-}
-
-$("search").oninput = () => {
+$("search").onchange = () => {
     const kw = $("search").value.toLowerCase();
     const filtered = ALL_DATA.filter(i => 
-        `${i.info} ${i.ownerInfo} ${i.price}`.toLowerCase().includes(kw)
+        `${i.info} ${i.ownerInfo} ${i.price} ${i.type}`.toLowerCase().includes(kw)
     );
     render(filtered);
+};
+
+$("search").onkeydown = (e) => {
+    if(e.key === "Enter") {
+        $("search").blur();
+    }
 };
 
 window.onload = loadData;
