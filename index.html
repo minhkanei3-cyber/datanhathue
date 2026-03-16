@@ -203,6 +203,19 @@ const GID = "0";
 const $ = id => document.getElementById(id);
 let ALL_DATA = [];
 
+// Hàm hỗ trợ trích xuất ID Google Drive từ chuỗi bất kỳ
+function extractDriveIds(text) {
+    if (!text) return [];
+    const driveIdRegex = /(?:id=|\/d\/|folders\/)([a-zA-Z0-9_-]{25,})|([a-zA-Z0-9_-]{25,33})/g;
+    const ids = [];
+    let match;
+    while ((match = driveIdRegex.exec(text)) !== null) {
+        const id = match[1] || match[2];
+        if (id) ids.push(id);
+    }
+    return ids;
+}
+
 async function loadData() {
     try {
         const URL_SHEET = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json`;
@@ -215,21 +228,32 @@ async function loadData() {
         ALL_DATA = rows.slice(1).filter(r => r.c && r.c[5] && r.c[5].v).map(r => {
             const c = r.c;
             
-            // Lấy Link ảnh trực tiếp từ cột L (Index 11)
-            const directLinkL = c[11] ? String(c[11].v || "").trim() : "";
+            // 1. Lấy dữ liệu từ cột K (index 10) làm Gallery chính
+            const valK = c[10] ? String(c[10].v || "") : "";
+            
+            // 2. Lấy dữ liệu từ cột L, M, N (index 11, 12, 13)
+            const valL = c[11] ? String(c[11].v || "") : "";
+            const valM = c[12] ? String(c[12].v || "") : "";
+            const valN = c[13] ? String(c[13].v || "") : "";
 
-            // Bóc tách ID ảnh Google Drive từ cột K (Index 10) để hiển thị Gallery
-            let galleryIds = [];
-            if (c[10] && c[10].v) {
-                const valK = String(c[10].v);
-                const driveIdRegex = /(?:id=|\/d\/|folders\/)([a-zA-Z0-9_-]{25,})|([a-zA-Z0-9_-]{25,33})/g;
-                let match;
-                while ((match = driveIdRegex.exec(valK)) !== null) {
-                    const id = match[1] || match[2];
-                    if (id) galleryIds.push(id);
+            // Tổng hợp ID ảnh từ tất cả các cột ảnh
+            let allIds = [
+                ...extractDriveIds(valK),
+                ...extractDriveIds(valL),
+                ...extractDriveIds(valM),
+                ...extractDriveIds(valN)
+            ];
+            const uniqueIds = [...new Set(allIds)];
+
+            // Xác định link chính cho nút "LINK ẢNH" (Ưu tiên L -> M -> N -> K)
+            let primaryLink = "#";
+            const possibleLinks = [valL, valM, valN, valK];
+            for (let linkText of possibleLinks) {
+                if (linkText.startsWith('http')) {
+                    primaryLink = linkText.match(/https?:\/\/[^\s";]+/)[0];
+                    break;
                 }
             }
-            const uniqueGalleryIds = [...new Set(galleryIds)];
 
             return {
                 price: c[1] ? String(c[1].v || "N/A").trim() : "N/A",
@@ -238,8 +262,8 @@ async function loadData() {
                 info: c[5] ? String(c[5].v || "").trim() : "",
                 ownerInfo: c[6] ? String(c[6].v || "").trim() : "",
                 status: c[9] ? String(c[9].v || "N/A").trim() : "N/A",
-                linkAnhL: directLinkL, // Cột L
-                images: uniqueGalleryIds // List ID từ cột K
+                mainDriveLink: primaryLink,
+                images: uniqueIds 
             };
         });
 
@@ -248,7 +272,7 @@ async function loadData() {
         render(ALL_DATA);
     } catch (err) { 
         console.error(err);
-        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối. Vui lòng kiểm tra quyền chia sẻ Link hoặc ID Sheet.</p>`;
+        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối. Vui lòng kiểm tra lại Google Sheet.</p>`;
     }
 }
 
@@ -271,7 +295,7 @@ function render(arr) {
     box.innerHTML = "";
     
     if (arr.length === 0) {
-        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không tìm thấy sản phẩm phù hợp</div>`;
+        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không tìm thấy sản phẩm</div>`;
         return;
     }
 
@@ -279,21 +303,18 @@ function render(arr) {
         const div = document.createElement("div");
         div.className = "card";
         
-        // Xử lý số điện thoại
         const phoneMatch = item.ownerInfo.match(/(\d{3,4}[\.\s]?\d{2,3}[\.\s]?\d{2,4})/);
         const phoneDigits = phoneMatch ? phoneMatch[0].replace(/[\s\.]/g, '') : "";
 
-        // Tách tiêu đề và nội dung
         const infoLines = item.info.split('\n');
         const title = infoLines[0] || "Thông tin sản phẩm";
         const details = infoLines.slice(1).join('<br>');
 
-        // Trạng thái
         const s = item.status.toLowerCase();
         const isAvailable = s.includes("chưa") || s.includes("trống") || s.includes("còn");
         const statusClass = isAvailable ? "status-available" : "status-rented";
 
-        // Gallery Ảnh
+        // Gallery hiển thị TẤT CẢ ảnh từ các cột K, L, M, N
         let imgHtml = "";
         if(item.images.length > 0) {
             imgHtml = `
@@ -308,15 +329,7 @@ function render(arr) {
                 </div>
             `;
         } else {
-            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Đang chờ cập nhật hình ảnh...</div>`;
-        }
-
-        // Link đích cho nút "LINK ẢNH" (Ưu tiên cột L, fallback sang cột K)
-        let finalDriveLink = "#";
-        if (item.linkAnhL && item.linkAnhL.startsWith('http')) {
-            finalDriveLink = item.linkAnhL;
-        } else if (item.images.length > 0) {
-            finalDriveLink = `https://drive.google.com/open?id=${item.images[0]}`;
+            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Không có hình ảnh</div>`;
         }
 
         div.innerHTML = `
@@ -347,15 +360,15 @@ function render(arr) {
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                         SAO CHÉP
                     </button>
-                    <a href="${finalDriveLink}" target="_blank" class="btn-action text-blue-600 font-bold" ${finalDriveLink === '#' ? 'onclick="showToast(\'Chưa có link ảnh\'); return false;"' : ''}>
+                    <a href="${item.mainDriveLink}" target="_blank" class="btn-action text-blue-600 font-bold" ${item.mainDriveLink === '#' ? 'onclick="showToast(\'Chưa có link ảnh\'); return false;"' : ''}>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                         LINK ẢNH
                     </a>
                 </div>
 
-                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyContent(\'' + item.ownerInfo.replace(/'/g, "\\'").replace(/\n/g, "\\n") + '\')' : 'showToast(\'Đang thực hiện cuộc gọi...\')'}">
-                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider italic">Thông tin liên hệ chủ nhà</span>
-                    <span class="font-black truncate w-full px-2">${item.ownerInfo || 'LIÊN HỆ NGAY'}</span>
+                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyContent(\'' + item.ownerInfo.replace(/'/g, "\\'").replace(/\n/g, "\\n") + '\')' : 'showToast(\'Đang kết nối...\')'}">
+                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider italic">Thông tin chủ nhà</span>
+                    <span class="font-black truncate w-full px-2">${item.ownerInfo || 'LIÊN HỆ'}</span>
                 </a>
             </div>
         `;
