@@ -179,7 +179,7 @@
 
     <div id="loading" class="text-center py-20">
         <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang bóc tách dữ liệu...</p>
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang tải dữ liệu hình ảnh...</p>
     </div>
 
     <div id="list" class="pb-24"></div>
@@ -209,22 +209,41 @@ async function loadData() {
         ALL_DATA = rows.slice(1).filter(r => r.c && r.c[5] && r.c[5].v).map(r => {
             const c = r.c;
             
-            let imgIds = [];
-            const rawImgVal = c[10]?.v || ""; 
-            if (rawImgVal) {
-                const matches = String(rawImgVal).match(/[a-zA-Z0-9_-]{25,}/g);
-                if (matches) imgIds = [...new Set(matches)];
+            // Lấy nội dung cột K (index 10)
+            const rawImgValK = c[10] ? String(c[10].v || "").trim() : ""; 
+            
+            // Bóc tách ID ảnh từ các cột từ K trở đi
+            // Chấp nhận cả định dạng URL trực tiếp hoặc chuỗi ID hoặc tham số id= trong công thức IMAGE
+            let allImgIds = [];
+            for (let i = 10; i < c.length; i++) {
+                if (c[i] && c[i].v) {
+                    const val = String(c[i].v);
+                    
+                    // Regex tìm ID Google Drive (thường là chuỗi 25-33 ký tự)
+                    // Hỗ trợ bóc tách từ tham số id=123... trong công thức
+                    const driveIdRegex = /(?:id=|\/d\/|folders\/)([a-zA-Z0-9_-]{25,})/;
+                    const match = val.match(driveIdRegex);
+                    
+                    if (match && match[1]) {
+                        allImgIds.push(match[1]);
+                    } else {
+                        // Nếu không khớp regex trên, thử tìm bất kỳ chuỗi ID nào dài 25+ ký tự
+                        const genericMatch = val.match(/[a-zA-Z0-9_-]{25,}/g);
+                        if (genericMatch) allImgIds.push(...genericMatch);
+                    }
+                }
             }
+            const uniqueImgIds = [...new Set(allImgIds)];
 
             return {
-                price: String(c[1]?.v || "N/A").trim(),
-                type: String(c[3]?.v || "").trim(),
-                commission: String(c[4]?.v || "").trim(),
-                info: String(c[5]?.v || "").trim(),
-                ownerInfo: String(c[6]?.v || "").trim(),
-                status: String(c[9]?.v || "").trim(),
-                imageRaw: rawImgVal, 
-                images: imgIds
+                price: c[1] ? String(c[1].v || "N/A").trim() : "N/A",
+                type: c[3] ? String(c[3].v || "").trim() : "",
+                commission: c[4] ? String(c[4].v || "N/A").trim() : "N/A",
+                info: c[5] ? String(c[5].v || "").trim() : "",
+                ownerInfo: c[6] ? String(c[6].v || "").trim() : "",
+                status: c[9] ? String(c[9].v || "N/A").trim() : "N/A",
+                imageRaw: rawImgValK, 
+                images: uniqueImgIds 
             };
         });
 
@@ -233,13 +252,16 @@ async function loadData() {
         render(ALL_DATA);
     } catch (err) { 
         console.error(err);
-        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối bảng tính.</p>`;
+        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối. Vui lòng kiểm tra quyền chia sẻ Sheet.</p>`;
     }
 }
 
 function updateStats(data) {
     const total = data.length;
-    const available = data.filter(i => i.status.toLowerCase().includes("chưa") || i.status.toLowerCase().includes("trống")).length;
+    const available = data.filter(i => {
+        const s = i.status.toLowerCase();
+        return s.includes("chưa") || s.includes("trống") || s.includes("còn");
+    }).length;
     const rented = total - available;
 
     $("count-top").innerText = `${total} SP`;
@@ -253,7 +275,7 @@ function render(arr) {
     box.innerHTML = "";
     
     if (arr.length === 0) {
-        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không tìm thấy sản phẩm nào</div>`;
+        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không có dữ liệu hiển thị</div>`;
         return;
     }
 
@@ -268,16 +290,18 @@ function render(arr) {
         const title = infoLines[0] || "Thông tin sản phẩm";
         const details = infoLines.slice(1).join('<br>');
 
-        const isAvailable = item.status.toLowerCase().includes("chưa") || item.status.toLowerCase().includes("trống");
+        const s = item.status.toLowerCase();
+        const isAvailable = s.includes("chưa") || s.includes("trống") || s.includes("còn");
         const statusClass = isAvailable ? "status-available" : "status-rented";
 
+        // Slide ảnh
         let imgHtml = "";
         if(item.images.length > 0) {
             imgHtml = `
                 <div class="image-scroll-wrapper mb-4">
                     ${item.images.map(id => `
                         <div class="thumb-container">
-                            <div class="thumb" style="background-image: url('https://lh3.googleusercontent.com/d/${id}=w400')" 
+                            <div class="thumb" style="background-image: url('https://lh3.googleusercontent.com/d/${id}=w600')" 
                                  onclick="openImg('https://lh3.googleusercontent.com/d/${id}=w1600')">
                             </div>
                         </div>
@@ -285,12 +309,17 @@ function render(arr) {
                 </div>
             `;
         } else {
-            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Không có ảnh</div>`;
+            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Đang chờ hình ảnh...</div>`;
         }
 
-        // Kiểm tra nội dung cột ảnh để tạo link Drive
-        const driveLink = item.imageRaw.includes('http') ? item.imageRaw : 
-                         (item.images.length > 0 ? `https://drive.google.com/drive/folders/${item.imageRaw}` : "#");
+        // Link Google Drive
+        let driveLink = "#";
+        if (item.imageRaw.includes('http')) {
+            const urlMatch = item.imageRaw.match(/https?:\/\/[^\s";]+/);
+            driveLink = urlMatch ? urlMatch[0] : "#";
+        } else if (item.images.length > 0) {
+            driveLink = `https://drive.google.com/open?id=${item.images[0]}`;
+        }
 
         div.innerHTML = `
             <div class="flex justify-between items-center mb-3">
@@ -312,22 +341,22 @@ function render(arr) {
 
                 <div class="bg-amber-50 p-2 rounded-lg border border-amber-100">
                     <p class="text-[8px] uppercase font-black text-amber-500 opacity-70 text-center">Hoa hồng</p>
-                    <p class="text-[11px] font-bold text-amber-800 text-center">${item.commission || 'N/A'}</p>
+                    <p class="text-[11px] font-bold text-amber-800 text-center">${item.commission}</p>
                 </div>
 
                 <div class="flex gap-2">
-                    <button class="btn-action" onclick="copyText('${item.info.replace(/'/g, "\\'")}')">
+                    <button class="btn-action" onclick="copyText('${item.info.replace(/'/g, "\\'").replace(/\n/g, "\\n")}')">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                         COPY TIN
                     </button>
-                    <a href="${driveLink}" target="_blank" class="btn-action">
-                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    <a href="${driveLink}" target="_blank" class="btn-action" ${driveLink === '#' ? 'onclick="showToast(\'Chưa có link ảnh\'); return false;"' : ''}>
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                         LINK ẢNH
                     </a>
                 </div>
 
-                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyText(\'' + item.ownerInfo.replace(/'/g, "\\'") + '\')' : 'showToast(\'Đang kết nối chủ nhà...\')'}">
-                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider">Nhấn để gọi chủ nhà</span>
+                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyText(\'' + item.ownerInfo.replace(/'/g, "\\'").replace(/\n/g, "\\n") + '\')' : 'showToast(\'Đang kết nối...\')'}">
+                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider italic">Thông tin chủ nhà</span>
                     <span class="font-black truncate w-full px-2">${item.ownerInfo || 'Liên hệ ngay'}</span>
                 </a>
             </div>
@@ -351,7 +380,7 @@ function copyText(txt) {
     if(!txt) return showToast("Không có nội dung");
     const el = document.createElement('textarea'); el.value = txt; document.body.appendChild(el);
     el.select(); document.execCommand('copy'); document.body.removeChild(el);
-    showToast("✅ Đã copy vào bộ nhớ!");
+    showToast("✅ Đã sao chép!");
 }
 
 $("search").onchange = () => {
