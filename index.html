@@ -3,207 +3,208 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0">
-    <title>DỮ LIỆU NHÀ THUÊ - MÈO NGAO LAND</title>
+    <title>MÈO NGAO LAND - KHO HÀNG REAL-TIME</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        html, body { 
-            background: #f8fafc;
-            font-family: 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
+        :root {
+            --brand: #4f46e5;
+            --brand-dark: #3730a3;
+            --bg: #f8fafc;
+        }
+
+        body { 
+            background: var(--bg);
+            font-family: 'Plus Jakarta Sans', sans-serif;
             color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .card { 
-            border-radius: 24px; 
+        .glass-header {
+            background: rgba(79, 70, 229, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .card-property { 
+            border-radius: 28px; 
             background: white;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-            margin-bottom: 20px;
-            padding: 16px;
-            transition: transform 0.2s;
-        }
-
-        .card:active { transform: scale(0.98); }
-
-        .bg-brand { background-color: #6366f1; }
-        
-        .image-scroll-wrapper {
-            display: flex;
-            gap: 12px;
-            overflow-x: auto;
-            padding-bottom: 4px;
-            scroll-snap-type: x mandatory;
-            scrollbar-width: none;
-        }
-        .image-scroll-wrapper::-webkit-scrollbar { display: none; }
-
-        .thumb-container {
-            flex: 0 0 180px;
-            height: 135px;
-            scroll-snap-align: start;
-            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(226, 232, 240, 0.6);
             overflow: hidden;
-            background: #f1f5f9;
-            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        .thumb { 
-            width: 100%; height: 100%; 
-            background-size: cover; 
+        /* Grid 3 ảnh: 1 lớn trên, 2 nhỏ dưới */
+        .grid-gallery {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: 240px 120px;
+            gap: 4px;
+            background: #f1f5f9;
+        }
+
+        .grid-item-main {
+            grid-column: span 2;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
             background-position: center;
             cursor: pointer;
         }
 
-        .btn-action {
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 11px;
-            padding: 10px;
-            background: #f1f5f9;
-            color: #475569;
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            text-decoration: none;
+        .grid-item-sub {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--brand);
+            color: white;
             transition: all 0.2s;
         }
-        .btn-action:hover { background: #e2e8f0; }
+        .btn-primary:active { transform: scale(0.96); background: var(--brand-dark); }
 
-        .btn-phone {
-            background: #10b981;
-            color: white;
-            border-radius: 16px;
-            padding: 14px;
-            width: 100%;
-            font-weight: 800;
-            font-size: 14px;
-            margin-top: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-            min-height: 56px;
-            text-decoration: none;
-        }
-
-        .copy-toast { 
-            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); 
-            background: #1e293b; color: white; padding: 12px 24px; border-radius: 50px; 
-            display: none; z-index: 200; font-size: 13px; font-weight: 600;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-        }
-
-        #imgModal { 
-            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
-            display: none; align-items: center; justify-content: center; z-index: 100; 
-        }
-
-        .badge-type {
-            background: #fffbeb;
-            color: #92400e;
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-size: 10px;
+        .filter-chip {
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 12px;
             font-weight: 700;
-            border: 1px solid #fde68a;
+            white-space: nowrap;
+            transition: all 0.2s;
+            border: 1.5px solid #e2e8f0;
+            color: #64748b;
+        }
+        .filter-chip.active {
+            background: var(--brand);
+            color: white;
+            border-color: var(--brand);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
         }
 
-        .price-tag {
-            background: #eef2ff;
-            color: #4338ca;
+        .status-pill {
             padding: 4px 12px;
-            border-radius: 10px;
-            font-weight: 800;
-        }
-        
-        .status-badge {
+            border-radius: 8px;
             font-size: 10px;
             font-weight: 800;
-            padding: 2px 10px;
-            border-radius: 20px;
             text-transform: uppercase;
         }
-        .status-available { background: #dcfce7; color: #166534; }
-        .status-rented { background: #fee2e2; color: #991b1b; }
 
-        .stat-card {
-            background: white;
-            border-radius: 16px;
-            padding: 12px;
-            text-align: center;
-            flex: 1;
-            border: 1px solid #e2e8f0;
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
+        .animate-card { animation: fadeIn 0.4s ease forwards; }
+
+        .copy-toast {
+            position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; color: white; padding: 14px 28px; border-radius: 50px;
+            z-index: 1000; font-weight: 600; font-size: 14px;
+            display: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
     </style>
 </head>
-<body>
+<body class="pb-10">
 
-<header class="bg-brand text-white sticky top-0 z-40 shadow-lg">
-    <div class="max-w-xl mx-auto px-6 py-4 flex justify-between items-center">
+<header class="glass-header text-white sticky top-0 z-50">
+    <div class="max-w-xl mx-auto px-5 py-4 flex justify-between items-center">
         <div>
-            <h1 class="font-extrabold text-xl tracking-tight uppercase italic">MÈO NGAO LAND 🐈</h1>
-            <p class="text-[9px] font-bold opacity-80 tracking-[0.2em] uppercase">Hệ thống quản lý kho hàng</p>
+            <h1 class="font-extrabold text-lg tracking-tight">MÈO NGAO LAND 🐈</h1>
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                <p class="text-[10px] font-bold opacity-90 uppercase tracking-widest text-emerald-100">Live Data</p>
+            </div>
         </div>
-        <div id="count-top" class="bg-white/20 px-3 py-1 rounded-full text-xs font-black border border-white/20">...</div>
+        <div id="count-badge" class="bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-bold border border-white/10">0 SP</div>
     </div>
 </header>
 
-<main class="max-w-xl mx-auto p-4 space-y-4">
-    <!-- Thống kê nhanh -->
-    <div class="flex gap-3 mb-2">
-        <div class="stat-card">
-            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Tổng kho</p>
-            <p id="stat-total" class="text-lg font-black text-indigo-600">0</p>
+<main class="max-w-xl mx-auto px-4 pt-4">
+    <!-- Thống kê -->
+    <div class="grid grid-cols-3 gap-3 mb-6">
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Tổng kho</p>
+            <p id="stat-total" class="text-xl font-extrabold text-indigo-600">0</p>
         </div>
-        <div class="stat-card">
-            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Còn trống</p>
-            <p id="stat-available" class="text-lg font-black text-emerald-600">0</p>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Còn trống</p>
+            <p id="stat-available" class="text-xl font-extrabold text-emerald-600">0</p>
         </div>
-        <div class="stat-card">
-            <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Đã thuê</p>
-            <p id="stat-rented" class="text-lg font-black text-rose-600">0</p>
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Đã thuê</p>
+            <p id="stat-rented" class="text-xl font-extrabold text-rose-500">0</p>
         </div>
     </div>
 
-    <!-- Tìm kiếm -->
-    <div class="relative flex items-center gap-2">
-        <div class="relative flex-1">
+    <!-- Bộ lọc & Tìm kiếm -->
+    <div class="sticky top-[76px] z-40 bg-[#f8fafc] py-2 space-y-3">
+        <div class="relative group">
+            <input id="search" type="text" placeholder="Tìm quận, giá, tên đường..." 
+                   class="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border border-slate-200 shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none font-medium transition-all">
             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             </span>
-            <input id="search" type="text" placeholder="Nhập từ khóa (Quận, Giá, Loại)..." 
-                   class="w-full pl-11 pr-4 py-4 rounded-2xl bg-white border-none shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-sm">
+        </div>
+        
+        <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+            <button onclick="filterByStatus('all')" class="filter-chip active" id="filter-all">Tất cả</button>
+            <button onclick="filterByStatus('available')" class="filter-chip" id="filter-available">Chưa thuê</button>
+            <button onclick="filterByStatus('rented')" class="filter-chip" id="filter-rented">Đã thuê</button>
         </div>
     </div>
 
-    <div id="loading" class="text-center py-20">
-        <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đang kết nối dữ liệu Real-time...</p>
+    <div id="loading" class="flex flex-col items-center justify-center py-20 text-slate-400">
+        <div class="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-xs font-bold uppercase tracking-widest">Đang kết nối kho dữ liệu...</p>
     </div>
 
-    <div id="list" class="pb-24"></div>
+    <div id="list" class="space-y-6 pb-20"></div>
 </main>
 
-<div id="imgModal" onclick="this.style.display='none'">
-    <img id="modalImg" class="max-w-[95%] max-h-[90vh] rounded-xl object-contain" src="" alt="">
+<div id="imgModal" class="fixed inset-0 bg-black/95 z-[100] hidden items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="modalImg" class="max-w-full max-h-full rounded-lg object-contain" src="">
 </div>
 
 <div id="toast" class="copy-toast"></div>
 
 <script>
-// CẤU HÌNH SHEET
 const SHEET_ID = "1lTxSf4xenOMqs_FUBBDv2VR0NbGlnF9htfAgimodXhE";
 const GID = "0";
-
 const $ = id => document.getElementById(id);
-let ALL_DATA = [];
 
-// Hàm hỗ trợ trích xuất ID Google Drive từ chuỗi bất kỳ
+let ALL_DATA = [];
+let CURRENT_FILTER = 'all';
+
+/**
+ * Hàm xử lý triệt để SIÊU LIÊN KẾT (Hyperlink) từ Google Sheets
+ * Nó sẽ quét qua v (value) và f (formatted value) để tìm link https://
+ */
+function extractUrlFromCell(cell) {
+    if (!cell) return "#";
+    
+    // 1. Kiểm tra formatted value (thường chứa link ẩn của HYPERLINK)
+    if (cell.f && typeof cell.f === 'string') {
+        const match = cell.f.match(/https?:\/\/[^\s";']+/);
+        if (match) return match[0];
+    }
+    
+    // 2. Kiểm da value chính (nếu là link text thuần)
+    if (cell.v && typeof cell.v === 'string') {
+        const match = cell.v.match(/https?:\/\/[^\s";']+/);
+        if (match) return match[0];
+    }
+
+    // 3. Dự phòng: Tìm kiếm sâu trong toàn bộ object cell
+    const cellStr = JSON.stringify(cell);
+    const deepMatch = cellStr.match(/https?:\/\/[^\s";\\']+/);
+    return deepMatch ? deepMatch[0] : "#";
+}
+
 function extractDriveIds(text) {
     if (!text) return [];
     const driveIdRegex = /(?:id=|\/d\/|folders\/)([a-zA-Z0-9_-]{25,})|([a-zA-Z0-9_-]{25,33})/g;
@@ -224,188 +225,178 @@ async function loadData() {
         const json = JSON.parse(text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1));
         const rows = json.table.rows;
 
-        // Bóc tách dữ liệu
-        ALL_DATA = rows.slice(1).filter(r => r.c && r.c[5] && r.c[5].v).map(r => {
+        ALL_DATA = rows.slice(1).filter(r => r.c && r.c[4] && r.c[4].v).map(r => {
             const c = r.c;
             
-            // 1. Lấy dữ liệu từ cột K (index 10) làm Gallery chính
-            const valK = c[10] ? String(c[10].v || "") : "";
-            
-            // 2. Lấy dữ liệu từ cột L, M, N (index 11, 12, 13)
-            const valL = c[11] ? String(c[11].v || "") : "";
-            const valM = c[12] ? String(c[12].v || "") : "";
-            const valN = c[13] ? String(c[13].v || "") : "";
+            // Xử lý LINK ẢNH GỐC - Cột I (Index 8)
+            // Đảm bảo lấy được link dù ô đang ở dạng Hyperlink hay text
+            const cleanMainLink = extractUrlFromCell(c[8]);
 
-            // Tổng hợp ID ảnh từ tất cả các cột ảnh
-            let allIds = [
-                ...extractDriveIds(valK),
-                ...extractDriveIds(valL),
-                ...extractDriveIds(valM),
-                ...extractDriveIds(valN)
-            ];
-            const uniqueIds = [...new Set(allIds)];
-
-            // Xác định link chính cho nút "LINK ẢNH" (Ưu tiên L -> M -> N -> K)
-            let primaryLink = "#";
-            const possibleLinks = [valL, valM, valN, valK];
-            for (let linkText of possibleLinks) {
-                if (linkText.startsWith('http')) {
-                    primaryLink = linkText.match(/https?:\/\/[^\s";]+/)[0];
-                    break;
-                }
+            // Lấy ID ảnh để hiện Grid từ J, K, L (9, 10, 11)
+            let imgContext = "";
+            for(let i = 9; i <= 11; i++) {
+                if(c[i]) imgContext += (c[i].f || c[i].v || "") + " ";
             }
+            let gridIds = extractDriveIds(imgContext);
+
+            const statusVal = c[7] ? String(c[7].v || "N/A").trim() : "N/A";
+            const isAvailable = !statusVal.toLowerCase().includes("đã");
 
             return {
                 price: c[1] ? String(c[1].v || "N/A").trim() : "N/A",
-                type: c[3] ? String(c[3].v || "").trim() : "",
-                commission: c[4] ? String(c[4].v || "N/A").trim() : "N/A",
-                info: c[5] ? String(c[5].v || "").trim() : "",
-                ownerInfo: c[6] ? String(c[6].v || "").trim() : "",
-                status: c[9] ? String(c[9].v || "N/A").trim() : "N/A",
-                mainDriveLink: primaryLink,
-                images: uniqueIds 
+                type: c[2] ? String(c[2].v || "").trim() : "",
+                commission: c[3] ? String(c[3].v || "N/A").trim() : "N/A",
+                info: c[4] ? String(c[4].v || "").trim() : "",
+                ownerInfo: c[5] ? String(c[5].v || "").trim() : "",
+                status: statusVal,
+                isAvailable: isAvailable,
+                mainLink: cleanMainLink,
+                images: gridIds
             };
         });
 
         $("loading").style.display = "none";
-        updateStats(ALL_DATA);
-        render(ALL_DATA);
-    } catch (err) { 
-        console.error(err);
-        $("loading").innerHTML = `<p class="text-red-500 font-bold">Lỗi kết nối. Vui lòng kiểm tra lại Google Sheet.</p>`;
+        updateStats();
+        render();
+    } catch (err) {
+        $("loading").innerHTML = `<div class="p-6 bg-rose-50 rounded-2xl text-center"><p class="text-rose-500 font-bold">Lỗi tải dữ liệu. Vui lòng kiểm tra kết nối!</p></div>`;
     }
 }
 
-function updateStats(data) {
-    const total = data.length;
-    const available = data.filter(i => {
-        const s = i.status.toLowerCase();
-        return s.includes("chưa") || s.includes("trống") || s.includes("còn");
-    }).length;
+function updateStats() {
+    const total = ALL_DATA.length;
+    const available = ALL_DATA.filter(i => i.isAvailable).length;
     const rented = total - available;
-
-    $("count-top").innerText = `${total} SP`;
+    $("count-badge").innerText = `${total} SP`;
     $("stat-total").innerText = total;
     $("stat-available").innerText = available;
     $("stat-rented").innerText = rented;
 }
 
-function render(arr) {
+function filterByStatus(status) {
+    CURRENT_FILTER = status;
+    document.querySelectorAll('.filter-chip').forEach(el => el.classList.remove('active'));
+    $(`filter-${status}`).classList.add('active');
+    render();
+}
+
+function render() {
+    const kw = $("search").value.toLowerCase();
     const box = $("list");
     box.innerHTML = "";
-    
-    if (arr.length === 0) {
-        box.innerHTML = `<div class="text-center py-12 text-slate-400 font-bold text-sm">Không tìm thấy sản phẩm</div>`;
-        return;
-    }
 
-    arr.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "card";
-        
+    let filtered = ALL_DATA.filter(i => {
+        const matchSearch = `${i.info} ${i.ownerInfo} ${i.price} ${i.type}`.toLowerCase().includes(kw);
+        const matchStatus = CURRENT_FILTER === 'all' ? true : 
+                           CURRENT_FILTER === 'available' ? i.isAvailable : !i.isAvailable;
+        return matchSearch && matchStatus;
+    });
+
+    filtered.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "card-property animate-card";
+        card.style.animationDelay = `${idx * 0.05}s`;
+
+        const title = item.info.split('\n')[0] || "Thông tin nhà thuê";
+        const details = item.info.split('\n').slice(1).join('<br>');
         const phoneMatch = item.ownerInfo.match(/(\d{3,4}[\.\s]?\d{2,3}[\.\s]?\d{2,4})/);
         const phoneDigits = phoneMatch ? phoneMatch[0].replace(/[\s\.]/g, '') : "";
 
-        const infoLines = item.info.split('\n');
-        const title = infoLines[0] || "Thông tin sản phẩm";
-        const details = infoLines.slice(1).join('<br>');
-
-        const s = item.status.toLowerCase();
-        const isAvailable = s.includes("chưa") || s.includes("trống") || s.includes("còn");
-        const statusClass = isAvailable ? "status-available" : "status-rented";
-
-        // Gallery hiển thị TẤT CẢ ảnh từ các cột K, L, M, N
-        let imgHtml = "";
-        if(item.images.length > 0) {
-            imgHtml = `
-                <div class="image-scroll-wrapper mb-4">
-                    ${item.images.map(id => `
-                        <div class="thumb-container">
-                            <div class="thumb" style="background-image: url('https://lh3.googleusercontent.com/d/${id}=w600')" 
-                                 onclick="openImg('https://lh3.googleusercontent.com/d/${id}=w1600')">
-                            </div>
-                        </div>
-                    `).join("")}
-                </div>
-            `;
+        // UI Grid 3 ảnh
+        let galleryHtml = "";
+        if (item.images.length > 0) {
+            const img0 = `https://lh3.googleusercontent.com/d/${item.images[0]}=w800`;
+            const img1 = item.images[1] ? `https://lh3.googleusercontent.com/d/${item.images[1]}=w600` : "";
+            const img2 = item.images[2] ? `https://lh3.googleusercontent.com/d/${item.images[2]}=w600` : "";
+            
+            galleryHtml = `
+                <div class="grid-gallery">
+                    <div class="grid-item-main" style="background-image: url('${img0}')" onclick="openImg('https://lh3.googleusercontent.com/d/${item.images[0]}=w1600')"></div>
+                    ${img1 ? `<div class="grid-item-sub" style="background-image: url('${img1}')" onclick="openImg('https://lh3.googleusercontent.com/d/${item.images[1]}=w1600')"></div>` : '<div class="bg-slate-50 flex items-center justify-center text-[10px] text-slate-200">N/A</div>'}
+                    ${img2 ? `<div class="grid-item-sub" style="background-image: url('${img2}')" onclick="openImg('https://lh3.googleusercontent.com/d/${item.images[2]}=w1600')"></div>` : '<div class="bg-slate-50 flex items-center justify-center text-[10px] text-slate-200">N/A</div>'}
+                </div>`;
         } else {
-            imgHtml = `<div class="w-full h-24 bg-slate-50 rounded-xl mb-4 flex items-center justify-center text-[10px] text-slate-300 font-bold uppercase tracking-widest border border-dashed border-slate-200">Không có hình ảnh</div>`;
+            galleryHtml = `<div class="h-[200px] flex items-center justify-center bg-slate-100 text-slate-300 text-[10px] font-bold uppercase tracking-widest">Ảnh đang được cập nhật</div>`;
         }
 
-        div.innerHTML = `
-            <div class="flex justify-between items-center mb-3">
-                <span class="status-badge ${statusClass}">${item.status || 'N/A'}</span>
-                ${item.type ? `<span class="badge-type">${item.type}</span>` : ''}
-            </div>
-
-            ${imgHtml}
-
-            <div class="space-y-3">
+        card.innerHTML = `
+            ${galleryHtml}
+            <div class="p-5 space-y-4">
                 <div class="flex justify-between items-start gap-2">
-                    <h3 class="font-extrabold text-sm text-slate-900 leading-tight flex-1 uppercase">${title}</h3>
-                    <div class="price-tag text-xs whitespace-nowrap">${item.price}</div>
+                    <div class="space-y-1">
+                        <span class="status-pill ${item.isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            ${item.status}
+                        </span>
+                        <h3 class="font-extrabold text-slate-900 leading-snug uppercase text-sm pt-1">${title}</h3>
+                    </div>
+                    <div class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-xl font-extrabold text-xs whitespace-nowrap border border-indigo-100 shadow-sm">
+                        ${item.price}
+                    </div>
                 </div>
-                
-                <p class="text-[11px] text-slate-500 leading-relaxed font-medium bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    ${details}
-                </p>
 
-                <div class="bg-amber-50 p-2 rounded-lg border border-amber-100">
-                    <p class="text-[8px] uppercase font-black text-amber-500 opacity-70 text-center">Hoa hồng</p>
-                    <p class="text-[11px] font-bold text-amber-800 text-center">${item.commission}</p>
+                <div class="text-[11px] text-slate-600 leading-relaxed font-medium bg-slate-50 p-4 rounded-2xl border border-slate-100/50">
+                    ${details}
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-amber-50/50 border border-amber-100/50 p-2.5 rounded-xl text-center">
+                        <p class="text-[8px] font-black text-amber-500 uppercase mb-0.5">Hoa hồng</p>
+                        <p class="text-[11px] font-bold text-amber-900 line-clamp-1">${item.commission}</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-100 p-2.5 rounded-xl text-center">
+                        <p class="text-[8px] font-black text-slate-400 uppercase mb-0.5">Phân loại</p>
+                        <p class="text-[11px] font-bold text-slate-700 line-clamp-1">${item.type || 'Nhà thuê'}</p>
+                    </div>
                 </div>
 
                 <div class="flex gap-2">
-                    <button class="btn-action" onclick="copyContent('${item.info.replace(/'/g, "\\'").replace(/\n/g, "\\n")}')">
+                    <button onclick="copyContent('${item.info.replace(/'/g, "\\'").replace(/\n/g, "\\n")}')" class="flex-1 py-3.5 bg-slate-100 rounded-xl text-[10px] font-bold text-slate-600 flex items-center justify-center gap-2 active:bg-slate-200 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                         SAO CHÉP
                     </button>
-                    <a href="${item.mainDriveLink}" target="_blank" class="btn-action text-blue-600 font-bold" ${item.mainDriveLink === '#' ? 'onclick="showToast(\'Chưa có link ảnh\'); return false;"' : ''}>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                        LINK ẢNH
+                    <!-- NÚT LINK ẢNH GỐC - ĐÃ XỬ LÝ SIÊU LIÊN KẾT -->
+                    <a href="${item.mainLink}" target="_blank" class="flex-1 py-3.5 bg-indigo-50 rounded-xl text-[10px] font-bold text-indigo-600 flex items-center justify-center gap-2 active:bg-indigo-100 transition-colors ${item.mainLink === '#' ? 'opacity-30 pointer-events-none' : ''}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        LINK ẢNH GỐC
                     </a>
                 </div>
 
-                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="btn-phone" onclick="${!phoneDigits ? 'copyContent(\'' + item.ownerInfo.replace(/'/g, "\\'").replace(/\n/g, "\\n") + '\')' : 'showToast(\'Đang kết nối...\')'}">
-                    <span class="text-[9px] uppercase opacity-80 font-black tracking-wider italic">Thông tin chủ nhà</span>
-                    <span class="font-black truncate w-full px-2">${item.ownerInfo || 'LIÊN HỆ'}</span>
+                <a href="${phoneDigits ? 'tel:' + phoneDigits : '#'}" class="block w-full py-4 btn-primary rounded-2xl shadow-lg text-center" onclick="${!phoneDigits ? 'copyContent(\'' + item.ownerInfo.replace(/'/g, "\\'").replace(/\n/g, "\\n") + '\')' : ''}">
+                    <p class="text-[8px] uppercase opacity-70 font-black tracking-widest mb-0.5">Liên hệ chính chủ</p>
+                    <p class="font-bold text-sm px-2 truncate">${item.ownerInfo || 'XEM CHI TIẾT'}</p>
                 </a>
             </div>
         `;
-        box.appendChild(div);
+        box.appendChild(card);
     });
 }
 
-function openImg(src) { 
+function openImg(src) {
     if(!src) return;
-    $("modalImg").src = src; 
-    $("imgModal").style.display = "flex"; 
+    $("modalImg").src = src;
+    $("imgModal").classList.remove('hidden');
+    $("imgModal").classList.add('flex');
 }
 
 function showToast(msg) {
-    const t = $("toast"); t.innerText = msg; t.style.display = "block";
+    const t = $("toast");
+    t.innerText = msg;
+    t.style.display = "block";
     setTimeout(() => { t.style.display = "none"; }, 2500);
 }
 
 function copyContent(txt) {
-    if(!txt) return showToast("Không có dữ liệu");
-    const el = document.createElement('textarea'); 
-    el.value = txt; 
+    if(!txt) return;
+    const el = document.createElement('textarea');
+    el.value = txt;
     document.body.appendChild(el);
-    el.select(); 
-    document.execCommand('copy'); 
+    el.select();
+    document.execCommand('copy');
     document.body.removeChild(el);
-    showToast("✅ Đã chép thông tin!");
+    showToast("✅ Đã chép nội dung!");
 }
 
-$("search").oninput = () => {
-    const kw = $("search").value.toLowerCase();
-    const filtered = ALL_DATA.filter(i => 
-        `${i.info} ${i.ownerInfo} ${i.price} ${i.type}`.toLowerCase().includes(kw)
-    );
-    render(filtered);
-};
-
+$("search").oninput = render;
 window.onload = loadData;
 </script>
 </body>
